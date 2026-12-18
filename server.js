@@ -94,6 +94,8 @@ async function route(request, response) {
       return response.end(request.method === 'HEAD' ? undefined : page.body);
     }
     if (path === '/api/workspace') return json(response, 200, workspace.view());
+    const edl = /^\/api\/edl\/(0|[1-9]\d{0,14})$/.exec(path);
+    if (edl) return json(response, 200, workspace.exportEDL(Number(edl[1])));
     const file = await workspace.openMedia(path ?? '');
     if (file) return sendFile(request, response, file);
   }

@@ -26,7 +26,15 @@ Open [Framesill](http://127.0.0.1:8082). Set `FRAMESILL_PORT` for a different lo
 4. **Unlink copy** releases the workspace's original copies while keeping the proxy and ledger. **Relink original** checks the selected replacement's picture size, decoded frame count, presentation timing, and decoded frame hashes. Files with a different wrapper can relink if the decoded evidence agrees. The verified replacement becomes active when workspace state commits.
 5. **Verify and export** writes a lossless H.264 picture MP4, a WebVTT sidecar, and a JSON report. All three download links are tied to the displayed export revision. If you edit again, the panel marks those files as an earlier export. Once another render publishes, reload the editor if an older link reports that its revision has been superseded.
 
-The editor persists its current sources and edit decisions. **Save EDL** exports the decisions as JSON that can be loaded back into the same source workspace. The EDL references workspace source IDs and contains no media.
+## Move an edit between workspaces
+
+1. In the first workspace, choose **Save portable EDL**. The version 2 JSON contains cuts, captions and one fingerprint per referenced source. It contains no video, filenames or paths.
+2. Import the same videos in the second workspace in any order. Include sources used only by captions. Names and containers can differ if the decoded picture and timing match exactly.
+3. Choose **Load EDL** and select the JSON. Each fingerprint must match exactly one source. A missing or ambiguous match or an invalid edit leaves the current timeline intact. A successful load replaces the cuts and captions together.
+
+An unlinked source can still match by its stored ledger. Relink the originals used by cuts before rendering. **Save local EDL** keeps the version 1 format. **Load EDL** reads those files using literal workspace source IDs, so use them only with the original source assignments.
+
+Try the [two-workspace walkthrough](docs/verification.md#transfer-an-edit-between-workspaces).
 
 ## Formats and limits
 

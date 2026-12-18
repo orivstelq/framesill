@@ -251,6 +251,8 @@ function draw() {
   $('import').disabled = pending || state.assets.length >= 6;
   $('render').disabled = pending || !state.edit.clips.length;
   $('load-edl').disabled = pending;
+  $('save-local-edl').disabled = pending;
+  $('save-edl').disabled = pending;
   sourcePanel();
   monitor();
   timeline();
@@ -347,14 +349,20 @@ $('relink-file').addEventListener('change', event => {
 });
 $('render').addEventListener('click', () => operation('Rendering and verifying picture and captions…', () => post('/api/render')));
 
-$('save-edl').addEventListener('click', () => {
+function downloadEDL(edit, filename) {
   const anchor = element('a');
-  const url = URL.createObjectURL(new Blob([JSON.stringify(state.edit, null, 2) + '\n'], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(edit, null, 2) + '\n'], { type: 'application/json' }));
   anchor.href = url;
-  anchor.download = 'edit-decisions.json';
+  anchor.download = filename;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+}
+$('save-local-edl').addEventListener('click', () => downloadEDL(state.edit, 'edit-decisions.json'));
+$('save-edl').addEventListener('click', () => operation('Preparing portable edit decisions…', async () => {
+  const edit = await request('/api/edl/' + state.revision);
+  downloadEDL(edit, 'portable-edit-decisions.json');
+  return state;
+}));
 $('load-edl').addEventListener('click', () => $('edl-file').click());
 $('edl-file').addEventListener('change', async event => {
   const file = event.target.files[0];
