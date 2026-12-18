@@ -61,7 +61,14 @@
       </section>
     </div>
     <section class="timeline panel" aria-labelledby="timeline-heading">
-      <div class="panel-head"><h2 id="timeline-heading">Timeline</h2><div class="bar-actions"><span id="timeline-duration">00:00.000</span><button id="load-edl" type="button">Load EDL</button><button id="save-edl" type="button">Save EDL</button></div></div>
+      <div class="panel-head">
+        <div class="bar-actions"><h2 id="timeline-heading">Timeline</h2><span id="timeline-duration">00:00.000</span></div>
+        <div class="bar-actions">
+          <button id="load-edl" type="button" title="Load a portable or local EDL">Load EDL</button>
+          <button id="save-edl" type="button" title="Match decoded sources across workspaces">Save portable EDL</button>
+          <button id="save-local-edl" type="button" title="Use this workspace’s source IDs">Save local EDL</button>
+        </div>
+      </div>
       <div class="timeline-scroll" tabindex="0" aria-label="Scrollable timeline" role="region">
         <div class="timeline-grid" id="tracks">
           <span class="track-label">Time</span><div class="ruler" id="ruler"></div>

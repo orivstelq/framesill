@@ -10,6 +10,29 @@ A render selects frame ranges in their edit list order and assigns explicit PTS 
 
 Each verified render publishes one revision for its picture, captions, and report. A download request names that revision. The server confirms it is active after opening the file, and the open descriptor keeps an in-flight download on those exact bytes if a later render reuses the directory slot. New requests for superseded revisions receive HTTP 410.
 
+## Portable edit decisions
+
+The editor downloads the displayed revision from `GET /api/edl/<revision>`. A version 2 file has four fields.
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Integer `2` |
+| `sources` | Up to six distinct lowercase SHA-256 hex strings, in order of first use across clips then captions |
+| `clips` | Ordered objects with `asset`, `start` and `end` |
+| `captions` | Ordered objects with the same range fields and `text` |
+
+Each `asset` is a zero-based integer index into `sources`. The source frame interval includes `start` and excludes `end`. Repeated ranges share a fingerprint. Every listed fingerprint must be referenced. If two distinct edited sources have identical evidence, portable save fails because merging their identities could change which captions intersect a cut.
+
+Serialize the following ordered array with `JSON.stringify` without indentation or a trailing newline. Hash the UTF-8 encoding of that string with SHA-256 and write the digest as lowercase hexadecimal.
+
+```js
+[width, height, ledger.originUs, ledger.starts, ledger.end, hashes]
+```
+
+Dimensions are in pixels. The three clock fields are the first presentation timestamp, the array of frame starts relative to it, and the relative terminal endpoint, all in integer microseconds. The last array contains each decoded YUV 4:2:0 frame's lowercase SHA-256 hex digest in presentation order. The arrays cover the entire source and encode its frame count. This follows relink equality. Container bytes, original time base, raw ticks, names, paths, IDs, link state and proxy data do not enter the hash.
+
+`POST /api/edit` takes the file as `edit` alongside the current workspace `revision`. The 256 KiB request limit still applies. Under the workspace write guard, each version 2 fingerprint must match exactly one stored source ledger, including unlinked sources. The server resolves all references to local IDs and runs the complete version 1 edit validator before publishing one atomic workspace revision. Version 1 files go directly to that validator. The stored edit, relink checks and render verification use the same local format as before.
+
 ## Sources
 
 - [FFprobe frame evidence](https://ffmpeg.org/ffprobe.html) distinguishes decoded frames from container packets.

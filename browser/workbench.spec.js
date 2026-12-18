@@ -35,8 +35,32 @@ test('edits checked proxy ranges, diagnoses relink drift, and downloads a verifi
   await page.getByRole('button', { name: 'Add caption' }).click();
   await expect(page.locator('#caption-track .caption-block')).toHaveCount(2);
 
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save portable EDL' }).click();
+  const edl = JSON.parse(await readFile(await (await saved).path(), 'utf8'));
+  expect(edl.version).toBe(2);
+  expect(edl.sources).toEqual([expect.stringMatching(/^[a-f0-9]{64}$/)]);
+  expect(edl.clips.map(clip => clip.asset)).toEqual([0, 0]);
+  expect(edl.captions[0].asset).toBe(0);
+  const load = async edit => {
+    const choosing = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Load EDL' }).click();
+    await (await choosing).setFiles({ name: 'edit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(edit)) });
+  };
+  await load({ ...edl, sources: ['0'.repeat(64)] });
+  await expect(page.locator('#notice')).toContainText('missing');
+  await expect(page.locator('#cut-list .edit-row')).toHaveCount(2);
+  await expect(page.locator('#caption-track .caption-block')).toHaveCount(2);
+  await load({ version: 1, clips: [{ asset: 'source-1', start: 1, end: 2 }], captions: [] });
+  await expect(page.locator('#cut-list .edit-row')).toHaveCount(1);
+  await expect(page.locator('#caption-track .caption-block')).toHaveCount(0);
+
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Unlink copy' }).click();
+  await expect(page.getByText('Proxy only')).toBeVisible();
+  await load(edl);
+  await expect(page.locator('#cut-list .edit-row')).toHaveCount(2);
+  await expect(page.locator('#caption-track .caption-block')).toHaveCount(2);
   await expect(page.getByText('Proxy only')).toBeVisible();
   await page.locator('#relink-file').setInputFiles(shifted);
   await expect(page.locator('#notice')).toContainText('frame-time at frame 2');
